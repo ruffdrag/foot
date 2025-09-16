@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Football Studio - Cartas</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f4;
+    }
+    h1 {
+      text-align: center;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0px 2px 6px rgba(0,0,0,0.2);
+    }
+    .btn-group {
+      margin: 10px 0;
+    }
+    button {
+      margin: 3px;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .naipe {
+      font-size: 14px;
+      padding: 5px 8px;
+    }
+    .hearts { color: red; }
+    .diamonds { color: red; }
+    .spades { color: black; }
+    .clubs { color: black; }
+
+    .azul { background: #3498db; color: white; }
+    .vermelho { background: #e74c3c; color: white; }
+    .empate { background: #95a5a6; color: white; }
+    .limpar { background: #000; color: white; }
+
+    /* grade do gráfico */
+    #grafico {
+      display: grid;
+      grid-template-rows: repeat(7, 40px);
+      grid-auto-flow: column;
+      gap: 4px;
+      margin-top: 20px;
+    }
+    .casa {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    /* tabela de contagem */
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+      text-align: center;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      font-size: 16px;
+    }
+    th {
+      background: #eee;
+    }
+  </style>
+</head>
+<body>
+  <h1>Football Studio - Registro de Cartas</h1>
+  <div class="container">
+    <h3>Escolha uma carta:</h3>
+    <div class="btn-group" id="cartas"></div>
+
+    <h3>Escolha o naipe:</h3>
+    <div class="btn-group">
+      <button class="naipe hearts" onclick="setNaipe('♥')">♥</button>
+      <button class="naipe diamonds" onclick="setNaipe('♦')">♦</button>
+      <button class="naipe spades" onclick="setNaipe('♠')">♠</button>
+      <button class="naipe clubs" onclick="setNaipe('♣')">♣</button>
+    </div>
+
+    <h3>Escolha o resultado:</h3>
+    <div class="btn-group">
+      <button class="azul" onclick="setResultado('Azul')">Azul</button>
+      <button class="vermelho" onclick="setResultado('Vermelho')">Vermelho</button>
+      <button class="empate" onclick="setResultado('Empate')">Empate</button>
+    </div>
+
+    <h3>Histórico visual:</h3>
+    <div id="grafico"></div>
+
+    <h3>Contagem e Porcentagem:</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="color:#3498db;">Azul</th>
+          <th style="color:#e74c3c;">Vermelho</th>
+          <th style="color:#95a5a6;">Empate</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td id="contagemAzul">0</td>
+          <td id="contagemVermelho">0</td>
+          <td id="contagemEmpate">0</td>
+        </tr>
+        <tr>
+          <td id="porcentagemAzul">0%</td>
+          <td id="porcentagemVermelho">0%</td>
+          <td id="porcentagemEmpate">0%</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="btn-group">
+      <button class="limpar" onclick="limparHistorico()">Limpar Histórico</button>
+    </div>
+  </div>
+
+  <script>
+    const cartas = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+    let naipeSelecionado = null;
+    let resultadoSelecionado = null;
+    let resultados = JSON.parse(localStorage.getItem("cartas")) || [];
+
+    // cria os botões das cartas
+    let divCartas = document.getElementById("cartas");
+    cartas.forEach(c => {
+      let btn = document.createElement("button");
+      btn.textContent = c;
+      btn.onclick = () => registrar(c);
+      divCartas.appendChild(btn);
+    });
+
+    function setNaipe(n) {
+      naipeSelecionado = n;
+      alert("Naipe selecionado: " + n);
+    }
+
+    function setResultado(r) {
+      resultadoSelecionado = r;
+      alert("Resultado selecionado: " + r);
+    }
+
+    function registrar(carta) {
+      if (!naipeSelecionado) {
+        alert("Selecione um naipe antes!");
+        return;
+      }
+      if (!resultadoSelecionado) {
+        alert("Selecione Azul, Vermelho ou Empate antes!");
+        return;
+      }
+
+      let valor = {
+        carta: carta,
+        naipe: naipeSelecionado,
+        resultado: resultadoSelecionado
+      };
+
+      resultados.push(valor);
+      localStorage.setItem("cartas", JSON.stringify(resultados));
+      atualizarGrafico();
+      atualizarContagem();
+    }
+
+    function atualizarGrafico() {
+      let grid = document.getElementById("grafico");
+      grid.innerHTML = "";
+
+      resultados.forEach((obj) => {
+        let cell = document.createElement("div");
+        cell.className = "casa";
+
+        // cor de fundo pelo resultado
+        if (obj.resultado === "Azul") cell.style.background = "#3498db";
+        if (obj.resultado === "Vermelho") cell.style.background = "#e74c3c";
+        if (obj.resultado === "Empate") cell.style.background = "#95a5a6";
+
+        cell.style.color = "white";
+        cell.textContent = obj.carta + obj.naipe;
+
+        grid.appendChild(cell);
+      });
+    }
+
+    function atualizarContagem() {
+      let azul = resultados.filter(r => r.resultado === "Azul").length;
+      let vermelho = resultados.filter(r => r.resultado === "Vermelho").length;
+      let empate = resultados.filter(r => r.resultado === "Empate").length;
+      let total = resultados.length;
+
+      // contagem
+      document.getElementById("contagemAzul").textContent = azul;
+      document.getElementById("contagemVermelho").textContent = vermelho;
+      document.getElementById("contagemEmpate").textContent = empate;
+
+      // porcentagem
+      document.getElementById("porcentagemAzul").textContent = total ? ((azul/total)*100).toFixed(1)+"%" : "0%";
+      document.getElementById("porcentagemVermelho").textContent = total ? ((vermelho/total)*100).toFixed(1)+"%" : "0%";
+      document.getElementById("porcentagemEmpate").textContent = total ? ((empate/total)*100).toFixed(1)+"%" : "0%";
+    }
+
+    function limparHistorico() {
+      if (confirm("Tem certeza que deseja limpar todo o histórico?")) {
+        resultados = [];
+        localStorage.removeItem("cartas");
+        atualizarGrafico();
+        atualizarContagem();
+      }
+    }
+
+    // inicialização
+    atualizarGrafico();
+    atualizarContagem();
+  </script>
+</body>
+</html>
